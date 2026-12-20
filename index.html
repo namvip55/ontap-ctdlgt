@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10151e">
+<title>CTDLGTNC · C++</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10151e;color:#dbe5f4;font:15px system-ui,sans-serif;color-scheme:dark}
+main{max-width:900px;margin:auto}
+header{position:sticky;top:0;background:#10151e;z-index:1}
+nav,.bar{display:flex;align-items:center;border-bottom:1px solid #283240}
+nav a{flex:1;text-align:center;padding:14px 0;color:#aebcd0;text-decoration:none;font-weight:600}
+a[aria-current]{color:#65e1bd;box-shadow:inset 0 -2px;background:#15252a}
+.bar{padding:4px 10px;gap:4px;background:#151d29}
+button,select{font:inherit;font-size:13px;color:inherit;border:none;background:transparent;cursor:pointer;height:40px;padding:0 8px;border-radius:6px}
+button:hover,select:hover{background:#243142}
+button{display:flex;gap:6px;align-items:center;justify-content:center}
+button[aria-pressed=true],#copy{color:#65e1bd}
+select{max-width:46%;margin-right:auto;font:14px monospace}
+option{background:#151d29}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+pre{margin:0;padding:14px 0 35vh;overflow-x:auto;font:15px/1.65 Consolas,Menlo,monospace;tab-size:4}
+.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:inherit}
+.line{display:block;position:relative;padding:0 10px 0 4.4em;min-height:1.65em;scroll-margin-top:112px}
+.line:before{content:attr(data-n);position:absolute;left:0;width:3em;text-align:right;color:#71849c;user-select:none}
+.line:hover{background:#18212f}
+.k{color:#c6a1ff}.s{color:#f9c88f}.c{color:#8da998}.f{color:#76d5fa}.t{color:#61dfc1}.n{color:#ffa5a5}
+@media(max-width:600px){pre{font-size:clamp(12px,3.35vw,14px)}.line{padding:0 5px 0 3.4em}.line:before{width:2.6em}nav{font-size:14px}.bar{padding:3px 4px}button{padding:0 6px}}
+</style>
+<main>
+<header>
+<nav aria-label="Bài C++">
+<a href="#dijkstra">Dijkstra</a><a href="#sort">Sắp xếp</a><a href="#tree">Tree</a><a href="#prim">Prim</a>
+</nav>
+<div class="bar">
+<select aria-label="Chuyển đến hàm"></select>
+<button id="wrap" aria-pressed="true" aria-label="Tự xuống dòng" title="Tự xuống dòng"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 18h4"/></svg></button>
+<button id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg><span aria-live="polite">Sao chép</span></button>
+</div>
+</header>
+<pre class="wrap"><code></code></pre>
+</main>
+<script type="text/plain" id="src-dijkstra">
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <climits>
+using namespace std;
+
+struct Graph {
+    int n;
+    vector<vector<int>> a;
+};
+
+// Số 0 biểu thị không có cạnh.
+bool Nhap(Graph &g, int &s, int &t) {
+    ifstream f("Grap.txt");
+    if (!(f >> g.n) || g.n < 1 || g.n > 1000)
+        return false;
+    // Đánh số từ 0 đến n - 1.
+    if (!(f >> s >> t)) return false;
+    if (s < 0 || s >= g.n || t < 0 || t >= g.n)
+        return false;
+    g.a.assign(g.n, vector<int>(g.n));
+    for (int i = 0; i < g.n; i++) {
+        for (int j = 0; j < g.n; j++) {
+            if (!(f >> g.a[i][j])) return false;
+            if (g.a[i][j] < 0) return false;
+        }
+    }
+    return true;
+}
+
+void HienThi(const Graph &g) {
+    cout << "So dinh: " << g.n << '\n';
+    for (int i = 0; i < g.n; i++) {
+        for (int j = 0; j < g.n; j++)
+            cout << g.a[i][j] << '\t';
+        cout << '\n';
+    }
+}
+
+void Dijkstra(const Graph &g, int s, int t) {
+    int n = g.n;
+    vector<long long> dist(n, LLONG_MAX);
+    vector<int> truoc(n, -1);
+    vector<bool> daChon(n, false);
+    dist[s] = 0;
+
+    for (int k = 0; k < n; k++) {
+        // Chọn đỉnh chưa xét có dist nhỏ nhất.
+        int u = -1;
+        for (int v = 0; v < n; v++) {
+            if (daChon[v]) continue;
+            if (u == -1 || dist[v] < dist[u])
+                u = v;
+        }
+        if (u == -1 || dist[u] == LLONG_MAX)
+            break;
+        daChon[u] = true;
+
+        // Tính tổng độ dài từ s qua u tới v.
+        for (int v = 0; v < n; v++) {
+            int w = g.a[u][v];
+            if (daChon[v] || w == 0) continue;
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                truoc[v] = u;
+            }
+        }
+    }
+
+    if (dist[t] == LLONG_MAX) {
+        cout << "Khong co duong di!\n";
+        return;
+    }
+
+    // Lần ngược từ đích, sau đó in xuôi.
+    vector<int> path;
+    for (int v = t; v != -1; v = truoc[v])
+        path.push_back(v);
+
+    cout << "Duong di: ";
+    for (int i = int(path.size()) - 1; i >= 0; i--) {
+        if (n <= 26) cout << char('A' + path[i]);
+        else cout << path[i];
+        if (i > 0) cout << " -> ";
+    }
+    cout << "\nDo dai: " << dist[t] << '\n';
+}
+
+int main() {
+    Graph g;
+    int s, t;
+    if (!Nhap(g, s, t)) {
+        cout << "Loi doc Grap.txt!\n";
+        return 1;
+    }
+    HienThi(g);
+    Dijkstra(g, s, t);
+    return 0;
+}
+
+/* Grap.txt (n, dòng s t, ma trận)
+6
+0 4
+ 0 13 14  6  0  0
+13  0  4  0  9  0
+14  4  0  0  2  3
+ 6  0  0  0  0  5
+ 0  9  2  0  0  0
+ 0  0  3  5  0  0
+*/
+</script>
+<script type="text/plain" id="src-sort">
+#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct SinhVien {
+    int ma;
+    string ten, lop;
+    double diem;
+};
+
+bool Nhap(SinhVien &sv) {
+    cout << "Ma: ";
+    cin >> sv.ma;
+    cout << "Ho ten: ";
+    getline(cin >> ws, sv.ten);
+    cout << "Lop: ";
+    getline(cin >> ws, sv.lop);
+    cout << "Diem: ";
+    cin >> sv.diem;
+    return bool(cin);
+}
+
+void Xuat(const SinhVien &sv) {
+    cout << sv.ma << " | " << sv.ten
+         << " | " << sv.lop << " | "
+         << sv.diem << '\n';
+}
+
+// 1. Chèn từng phần tử vào đoạn đã có thứ tự.
+void InsertionSort(SinhVien a[], int n) {
+    for (int i = 1; i < n; i++) {
+        SinhVien x = a[i];
+        int j = i - 1;
+        while (j >= 0 && a[j].diem > x.diem) {
+            a[j + 1] = a[j];
+            j--;
+        }
+        a[j + 1] = x;
+    }
+}
+
+// 2. Chọn phần tử nhỏ nhất đưa về đầu đoạn.
+void SelectionSort(SinhVien a[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int k = i;
+        for (int j = i + 1; j < n; j++)
+            if (a[j].diem < a[k].diem)
+                k = j;
+        swap(a[i], a[k]);
+    }
+}
+
+// 3. Đổi chỗ hai phần tử kề nhau bị ngược thứ tự.
+void BubbleSort(SinhVien a[], int n) {
+    for (int i = n - 1; i > 0; i--) {
+        bool doi = false;
+        for (int j = 0; j < i; j++) {
+            if (a[j].diem > a[j + 1].diem) {
+                swap(a[j], a[j + 1]);
+                doi = true;
+            }
+        }
+        if (!doi) break;
+    }
+}
+
+// 4. Đổi chỗ trực tiếp khi gặp điểm nhỏ hơn.
+void InterchangeSort(SinhVien a[], int n) {
+    for (int i = 0; i < n - 1; i++)
+        for (int j = i + 1; j < n; j++)
+            if (a[i].diem > a[j].diem)
+                swap(a[i], a[j]);
+}
+
+// 5. Phân hoạch quanh điểm chốt.
+void QuickSort(SinhVien a[], int l, int r) {
+    if (l >= r) return;
+    int i = l, j = r;
+    double x = a[l + (r - l) / 2].diem;
+    while (i <= j) {
+        while (a[i].diem < x) i++;
+        while (a[j].diem > x) j--;
+        if (i <= j) {
+            swap(a[i], a[j]);
+            i++;
+            j--;
+        }
+    }
+    QuickSort(a, l, j);
+    QuickSort(a, i, r);
+}
+
+// 6. Chia đôi rồi trộn hai nửa đã sắp xếp.
+void MergeSort(SinhVien a[], int l, int r) {
+    if (l >= r) return;
+    int m = l + (r - l) / 2;
+    MergeSort(a, l, m);
+    MergeSort(a, m + 1, r);
+
+    vector<SinhVien> tmp;
+    int i = l, j = m + 1;
+    while (i <= m && j <= r) {
+        if (a[i].diem <= a[j].diem)
+            tmp.push_back(a[i++]);
+        else
+            tmp.push_back(a[j++]);
+    }
+    while (i <= m) tmp.push_back(a[i++]);
+    while (j <= r) tmp.push_back(a[j++]);
+    for (int k = l; k <= r; k++)
+        a[k] = tmp[k - l];
+}
+
+// 7. Giữ điểm lớn nhất ở gốc của heap.
+void Heapify(SinhVien a[], int n, int i) {
+    int k = i, l = 2 * i + 1, r = l + 1;
+    if (l < n && a[l].diem > a[k].diem)
+        k = l;
+    if (r < n && a[r].diem > a[k].diem)
+        k = r;
+    if (k != i) {
+        swap(a[i], a[k]);
+        Heapify(a, n, k);
+    }
+}
+
+void HeapSort(SinhVien a[], int n) {
+    for (int i = n / 2 - 1; i >= 0; i--)
+        Heapify(a, n, i);
+    for (int i = n - 1; i > 0; i--) {
+        swap(a[0], a[i]);
+        Heapify(a, i, 0);
+    }
+}
+
+// Tìm nhị phân vị trí đầu tiên có điểm x.
+int BinarySearch(SinhVien a[], int n, double x) {
+    int l = 0, r = n - 1, k = -1;
+    while (l <= r) {
+        int m = l + (r - l) / 2;
+        if (a[m].diem < x) l = m + 1;
+        else {
+            if (a[m].diem == x) k = m;
+            r = m - 1;
+        }
+    }
+    return k;
+}
+
+int main() {
+    int n;
+    cout << "So sinh vien: ";
+    if (!(cin >> n) || n <= 0) return 1;
+    vector<SinhVien> ds(n);
+    SinhVien *a = ds.data();
+    for (int i = 0; i < n; i++)
+        if (!Nhap(a[i])) return 1;
+
+    cout << "\nDanh sach vua nhap:\n";
+    for (int i = 0; i < n; i++) Xuat(a[i]);
+
+    // Chỉ dùng MỘT dòng. Muốn đổi thuật toán,
+    // thêm // vào dòng đang chạy rồi bỏ //
+    // ở dòng muốn thử.
+    // InsertionSort(a, n);
+    // SelectionSort(a, n);
+    // BubbleSort(a, n);
+    // InterchangeSort(a, n);
+    // QuickSort(a, 0, n - 1);
+    // MergeSort(a, 0, n - 1);
+    // HeapSort(a, n);
+
+    QuickSort(a, 0, n - 1); // Mặc định
+
+    cout << "Tang dan theo diem:\n";
+    for (int i = 0; i < n; i++) Xuat(a[i]);
+
+    double x;
+    cout << "Diem can tim: ";
+    if (!(cin >> x)) return 1;
+    int k = BinarySearch(a, n, x);
+    if (k == -1) cout << "Khong tim thay!\n";
+    else {
+        while (k < n && a[k].diem == x)
+            Xuat(a[k++]);
+    }
+    return 0;
+}
+</script>
+<script type="text/plain" id="src-tree">
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct SinhVien {
+    int ma;
+    string ten, lop;
+    double diem;
+    string hanhKiem;
+};
+
+bool Nhap(SinhVien &sv) {
+    cout << "Ma: ";
+    cin >> sv.ma;
+    cout << "Ho ten: ";
+    getline(cin >> ws, sv.ten);
+    cout << "Lop: ";
+    getline(cin >> ws, sv.lop);
+    cout << "Diem: ";
+    cin >> sv.diem;
+    cout << "Hanh kiem: ";
+    getline(cin >> ws, sv.hanhKiem);
+    return bool(cin);
+}
+
+void Xuat(const SinhVien &sv) {
+    cout << sv.ma << " | " << sv.ten
+         << " | " << sv.lop << " | "
+         << sv.diem << " | " << sv.hanhKiem << '\n';
+}
+
+struct Node {
+    SinhVien data;
+    Node *left, *right;
+};
+typedef Node* Tree;
+
+void Init(Tree &root) {
+    root = nullptr;
+}
+
+Node* Create(const SinhVien &sv) {
+    return new Node{sv, nullptr, nullptr};
+}
+
+// Khóa là mã sinh viên. Không chèn mã trùng.
+bool Insert(Tree &root, const SinhVien &sv) {
+    if (!root) {
+        root = Create(sv);
+        return true;
+    }
+    if (sv.ma < root->data.ma)
+        return Insert(root->left, sv);
+    if (sv.ma > root->data.ma)
+        return Insert(root->right, sv);
+    return false;
+}
+
+Node* Search(Tree root, int ma) {
+    if (!root || root->data.ma == ma)
+        return root;
+    if (ma < root->data.ma)
+        return Search(root->left, ma);
+    return Search(root->right, ma);
+}
+
+// Duyệt trái - gốc - phải để in mã tăng dần.
+void LNR(Tree root) {
+    if (!root) return;
+    LNR(root->left);
+    Xuat(root->data);
+    LNR(root->right);
+}
+
+void NLR(Tree root) {
+    if (!root) return;
+    Xuat(root->data);
+    NLR(root->left);
+    NLR(root->right);
+}
+
+void LRN(Tree root) {
+    if (!root) return;
+    LRN(root->left);
+    LRN(root->right);
+    Xuat(root->data);
+}
+
+// Giải phóng hai cây con trước khi xóa gốc.
+void GiaiPhong(Tree &root) {
+    if (!root) return;
+    GiaiPhong(root->left);
+    GiaiPhong(root->right);
+    delete root;
+    root = nullptr;
+}
+
+int main() {
+    Tree root;
+    Init(root);
+    int n;
+    cout << "So sinh vien: ";
+    if (!(cin >> n) || n < 0) return 1;
+    for (int i = 0; i < n; ) {
+        SinhVien sv;
+        if (!Nhap(sv)) {
+            GiaiPhong(root);
+            return 1;
+        }
+        if (Insert(root, sv)) i++;
+        else cout << "Trung ma, nhap lai!\n";
+    }
+
+    cout << "\nDanh sach theo ma:\n";
+    LNR(root);
+    // NLR(root);
+    // LRN(root);
+
+    int ma;
+    cout << "Ma can tim: ";
+    if (!(cin >> ma)) {
+        GiaiPhong(root);
+        return 1;
+    }
+    Node *p = Search(root, ma);
+    if (p) Xuat(p->data);
+    else cout << "Khong tim thay!\n";
+
+    GiaiPhong(root);
+    return 0;
+}
+</script>
+<script type="text/plain" id="src-prim">
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <climits>
+using namespace std;
+
+struct Graph {
+    int n;
+    vector<vector<int>> a;
+};
+
+// Số 0 biểu thị không có cạnh.
+bool Nhap(Graph &g) {
+    ifstream f("Grap.txt");
+    if (!(f >> g.n) || g.n < 1 || g.n > 1000)
+        return false;
+
+    g.a.assign(g.n, vector<int>(g.n));
+    for (int i = 0; i < g.n; i++) {
+        for (int j = 0; j < g.n; j++) {
+            if (!(f >> g.a[i][j])) return false;
+            // Đồ thị vô hướng có ma trận đối xứng.
+            if (j < i && g.a[i][j] != g.a[j][i])
+                return false;
+        }
+    }
+    return true;
+}
+
+void HienThi(const Graph &g) {
+    cout << "So dinh: " << g.n << '\n';
+    for (int i = 0; i < g.n; i++) {
+        for (int j = 0; j < g.n; j++)
+            cout << g.a[i][j] << '\t';
+        cout << '\n';
+    }
+}
+
+bool Prim(const Graph &g, int s) {
+    int n = g.n;
+    vector<long long> dist(n, LLONG_MAX);
+    vector<int> truoc(n, -1);
+    vector<bool> daChon(n, false);
+    dist[s] = 0;
+
+    for (int k = 0; k < n; k++) {
+        // Chọn đỉnh chưa xét có dist nhỏ nhất.
+        int u = -1;
+        for (int v = 0; v < n; v++) {
+            if (daChon[v]) continue;
+            if (u == -1 || dist[v] < dist[u])
+                u = v;
+        }
+        if (u == -1 || dist[u] == LLONG_MAX)
+            return false;
+        daChon[u] = true;
+
+        // Chỉ xét trọng số cạnh nối v vào cây.
+        for (int v = 0; v < n; v++) {
+            int w = g.a[u][v];
+            if (daChon[v] || w == 0) continue;
+            if (w < dist[v]) {
+                dist[v] = w;
+                truoc[v] = u;
+            }
+        }
+    }
+
+    long long tong = 0;
+    cout << "Cay khung nho nhat:\n";
+    for (int v = 0; v < n; v++) {
+        if (v == s) continue;
+        cout << "V" << truoc[v] + 1
+             << " - V" << v + 1
+             << " : " << dist[v] << '\n';
+        tong += dist[v];
+    }
+    cout << "Tong trong so: " << tong << '\n';
+    return true;
+}
+
+int main() {
+    Graph g;
+    if (!Nhap(g)) {
+        cout << "Loi doc Grap.txt!\n";
+        return 1;
+    }
+    HienThi(g);
+    // Bắt đầu từ V1 (chỉ số 0).
+    if (!Prim(g, 0))
+        cout << "Do thi khong lien thong!\n";
+    return 0;
+}
+
+/* Grap.txt (n, ma trận)
+7
+ 0  9 11  0  0  0  0
+ 9  0  0  7  0 10  0
+11  0  0  0  2  0  0
+ 0  7  0  0  0  4 12
+ 0  0  2  0  0  0  0
+ 0 10  0  4  0  0  5
+ 0  0  0 12  0  5  0
+
+Bài 51 thiếu trọng số V2-V5 và V5-V7.
+Mẫu này bỏ qua hai cạnh đó.
+*/
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const code = $('code'), pre = $('pre'), menu = $('select');
+let source, timer;
+function render() {
+    const link = [...document.links].find(a => a.hash === location.hash) || document.links[0];
+    for (const a of document.links) a.toggleAttribute('aria-current', a === link);
+    const id = link.hash.slice(1);
+    source = document.getElementById('src-' + id).textContent.trim();
+    const file = {sort:'SapXep',tree:'Tree',prim:'Prim',dijkstra:'Dijkstra'}[id]+'.cpp';
+    document.title = file + ' · CTDLGTNC';
+    menu.replaceChildren(new Option(file,'0'));
+    code.replaceChildren();
+    let block = false;
+    const tokens = /(?<c>\/\/.*)|(?<s>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|<\w+>$)|(?<k>#include|\b(?:using|namespace|struct|typedef|const|return|if|else|for|while|break|continue|new|delete|false|true|nullptr)\b)|(?<t>\b(?:int|double|bool|long|void|char|string|vector|ifstream|Node|Tree|SinhVien|Graph)\b)|(?<f>\b\w+(?=\())|(?<n>\b\d+\b)/g;
+    source.split('\n').forEach((line,i)=>{
+        const row = document.createElement('span');
+        row.className = 'line';
+        row.dataset.n = i+1;
+        const fn = line.match(/^\w+\*? (\w+)\(/);
+        if (fn) menu.add(new Option(fn[1]+'()',i));
+        if (line.startsWith('/*')) {
+            block = true;
+            menu.add(new Option('Grap.txt',i));
+        }
+        if (block) {
+            row.classList.add('c');
+            row.textContent = line;
+            if (line.endsWith('*/')) block = false;
+        } else {
+            let pos = 0;
+            for (const m of line.matchAll(tokens)) {
+                const span = document.createElement('span');
+                span.className = Object.keys(m.groups).find(k=>m.groups[k]);
+                span.textContent = m[0];
+                row.append(line.slice(pos,m.index),span);
+                pos = m.index + m[0].length;
+            }
+            row.append(line.slice(pos));
+        }
+        code.append(row);
+    });
+    pre.scrollLeft = 0;
+    window.scrollTo(0,0);
+    $('#copy span').textContent='Sao chép';
+}
+menu.onchange = ()=>{
+    pre.scrollLeft = 0;
+    code.children[menu.value].scrollIntoView();
+    menu.selectedIndex = 0;
+};
+$('#wrap').onclick = e => e.currentTarget.setAttribute('aria-pressed',pre.classList.toggle('wrap'));
+$('#copy').onclick = async ()=>{
+    const label = $('#copy span');
+    try {
+        await navigator.clipboard.writeText(source);
+        label.textContent = 'Đã chép';
+    } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        label.textContent = 'Đã chọn';
+    }
+    clearTimeout(timer);
+    timer = setTimeout(()=>label.textContent='Sao chép',1700);
+};
+window.onhashchange = render;
+render();
+</script>
+</html>
