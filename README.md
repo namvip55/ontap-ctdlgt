@@ -16,3 +16,9 @@ Import repository, chọn framework `Other`, thư mục gốc là `./`, giữ tr
 ## Dữ liệu mẫu
 
 Hai bài đồ thị có mẫu `Grap.txt` trong chú thích cuối code. Số 0 biểu thị không có cạnh. Dijkstra yêu cầu trọng số không âm. Mẫu Prim bỏ qua hai cạnh V2–V5 và V5–V7 vì đề gốc thiếu trọng số.
+
+## Code tham khảo
+
+Dijkstra lấy từ Bài 01, Tree từ Bài 40 và Prim từ Bài 51 trong bộ bài local. Các hàm sắp xếp lấy từ Bài 14, 22, 31, 52–55. Insertion Sort đổi kiểu HangHoa và trường giaXuat sang SinhVien và diemTK để ghép chung. Bổ sung cstdio cho Dijkstra và cstdlib cho Tree để biên dịch độc lập.
+
+Code giữ cách cài đặt của mẫu. Dijkstra mẫu chưa xử lý đầy đủ trường hợp không có đường đi. Prim mẫu có thể in kết quả một phần khi đồ thị không liên thông.
