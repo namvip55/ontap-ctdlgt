@@ -624,63 +624,74 @@ int main(){
 }
 </script>
 <script type="text/plain" id="src-prim">
-#include <iostream>
-#include <cstdio>
-#include <cstdlib>
-#include <string>
-
-using namespace std;
+//prim speed run
+#include<iostream>
+#include<string>
+#include<cstdio>
+#include<cstdlib>
 
 #define TRUE 1
 #define FALSE 0
 #define VOCUNG 10000000
 
-struct Graph
-{
-    int N;
-    int **A;
+using namespace std;
+
+struct Graph{
+	int N; int **A;
 };
 
-struct Prim
-{
-    Graph graph;
-    int start;
-    int *truoc;
-    int *dist;
-    int *T;
+struct Prim{
+	Graph graph;
+	int start;
+	int *truoc; int *dist ; int *T;
 };
 
-void Nhap(Prim &p)
-{
-    FILE* f = freopen("Grap.txt", "r", stdin);
-    if (f == NULL)
-    {
-        cout << "Khong mo duoc file Grap.txt!" << endl;
-        exit(1);
-    }
+void FreePrim(Prim &p){
+	if(p.graph.N != 0 && p.graph.A != NULL){
+		for(int i = 0 ; i < p.graph.N ; i++){
+			delete[] p.graph.A[i] ;
+			p.graph.A[i] = NULL;
+		}
+		delete[] p.graph.A;
+		p.graph.A = NULL;
+	}
 
-    cin >> p.graph.N;
-    cout << "So dinh : " << p.graph.N << endl;
-
-    p.start = 0;
-
-    p.graph.A = new int*[p.graph.N];
-    for (int i = 0; i < p.graph.N; i++)
-    {
-        p.graph.A[i] = new int[p.graph.N];
-        for (int j = 0; j < p.graph.N; j++)
-        {
-            cin >> p.graph.A[i][j];
-            if (p.graph.A[i][j] == 0) p.graph.A[i][j] = VOCUNG;
-        }
-    }
-
-    fclose(f);
+	if(p.truoc != NULL){
+		delete[] p.truoc ;
+		p.truoc  =NULL;
+	}
+	if(p.dist != NULL){
+		delete[] p.dist ;
+		p.dist = NULL;
+	}
+	if(p.T != NULL){
+		delete[] p.T;
+		p.T = NULL;
+	}
 }
 
-void HienThi(Prim p)
-{
-    cout << "Do thi vua nhap la:" << endl;
+void Nhap(Prim &p){
+	FILE *f = freopen("Grap.txt","r",stdin) ;
+	if(!f){
+		cout<<"\nKhong the mo file";
+		exit(1);
+	}
+
+	cin>>p.graph.N;
+	p.start = 0;
+	p.graph.A = new int*[p.graph.N] ;
+	for(int i = 0 ; i < p.graph.N ; i++){
+		p.graph.A[i] = new int[p.graph.N] ;
+		for(int j = 0 ; j < p.graph.N ; j++){
+			cin>>p.graph.A[i][j] ;
+			if(p.graph.A[i][j] == 0) p.graph.A[i][j] = VOCUNG;
+		}
+	}
+	fclose(f) ;
+}
+
+void Xuat(Prim p){
+	cout << "Do thi vua nhap la:" << endl;
     cout << "- So dinh cua do thi: " << p.graph.N << endl;
     cout << "- Ma tran trong so cua do thi:" << endl;
     for (int i = 0; i < p.graph.N; i++)
@@ -695,6 +706,7 @@ void HienThi(Prim p)
         cout << endl;
     }
 }
+
 
 string GetName(int v)
 {
@@ -729,25 +741,17 @@ bool CheckFullT(Prim p)
     return 1;
 }
 
-void HienThiCayKhungNhoNhat(Prim p)
-{
-    int tongTrongSo = 0;
-    cout << "Cay khung nho nhat cua do thi la:" << endl;
-    for (int v = 0; v < p.graph.N; v++)
-    {
-        if (v != p.start && p.truoc[v] != -1)
-        {
-            cout << GetName(p.truoc[v]) << " - " << GetName(v)
-                 << " : " << p.dist[v] << endl;
-            tongTrongSo += p.dist[v];
-        }
-    }
-    cout << "Tong trong so cua cay khung nho nhat la : " << tongTrongSo << endl;
+void HTCKNN(Prim p){
+	cout<<"\nCay khung nho nhat cua do thi la: "<<endl;
+	for(int v = 0 ;  v < p.graph.N ; v++){
+		if(v != p.start && p.truoc[v] != -1){
+			cout<<GetName(p.truoc[v])<<"-"<<GetName(v)<<" :"<<p.dist[v]<<endl;
+		}
+	}
 }
 
-void TimCayKhungNhoNhat(Prim &p)
-{
-    p.truoc = new int[p.graph.N];
+void RunPrim(Prim &p){
+	p.truoc = new int[p.graph.N];
     p.dist = new int[p.graph.N];
     p.T = new int[p.graph.N];
 
@@ -760,9 +764,8 @@ void TimCayKhungNhoNhat(Prim &p)
     }
     p.dist[s] = 0;
 
-    while (!CheckFullT(p))
-    {
-        int u = -1, minp = VOCUNG;
+    while(!CheckFullT(p)){
+		int u = -1, minp = VOCUNG;
         for (int v = 0; v < p.graph.N; v++)
         {
             if (!p.T[v] && p.dist[v] < minp)
@@ -771,59 +774,28 @@ void TimCayKhungNhoNhat(Prim &p)
                 minp = p.dist[v];
             }
         }
+		if(u == -1 ) break;
+		p.T[u] = TRUE;
 
-        if (u == -1) break;
-
-        p.T[u] = TRUE;
-
-
-        for (int v = 0; v < p.graph.N; v++)
-        {
-            if (!p.T[v] && p.graph.A[u][v] != VOCUNG
-                    && (p.graph.A[u][v] < p.dist[v]))
-            {
-                p.dist[v] = p.graph.A[u][v];
-                p.truoc[v] = u;
-            }
-        }
-    }
-
-    HienThiCayKhungNhoNhat(p);
+		for(int v = 0 ; v < p.graph.N ; v++){
+			if(!p.T[v] && p.graph.A[u][v] != VOCUNG && p.graph.A[u][v] < p.dist[v]){
+				p.dist[v] = p.graph.A[u][v] ;
+				p.truoc[v] = u ;
+			}
+		}
+	}
+	HTCKNN(p) ;
 }
 
-int main()
-{
-    Prim p;
-    Nhap(p);
-    HienThi(p);
-    TimCayKhungNhoNhat(p);
 
-    for (int i = 0; i < p.graph.N; ++i)
-    {
-        delete[] p.graph.A[i];
-    }
-    delete[] p.graph.A;
-    delete[] p.truoc;
-    delete[] p.dist;
-    delete[] p.T;
-
-    return 0;
+int main(){
+	Prim p;
+	Nhap(p);
+	Xuat(p);
+	RunPrim(p);
+	FreePrim(p) ;
+	return 0;
 }
-/// Hết Câu 5
-
-/* Grap.txt
-7
- 0  9 11  0  0  0  0
- 9  0  0  7  0 10  0
-11  0  0  0  2  0  0
- 0  7  0  0  0  4 12
- 0  0  2  0  0  0  0
- 0 10  0  4  0  0  5
- 0  0  0 12  0  5  0
-
-De goc thieu trong so V2-V5 va V5-V7.
-Mau de 0 tai hai canh nay.
-*/
 </script>
 <script>
 const $ = s => document.querySelector(s);
