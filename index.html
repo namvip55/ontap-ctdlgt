@@ -625,6 +625,12 @@ int main(){
 </script>
 <script type="text/plain" id="src-prim">
 //prim speed run
+// SO VỚI DIJKSTRA
+// Prim tìm cây khung nhỏ nhất, nối tất cả đỉnh.
+// Dijkstra tìm đường đi ngắn nhất từ đỉnh đầu.
+// Prim dùng cho đồ thị vô hướng. Dijkstra có thể dùng
+// cho đồ thị có hướng hoặc vô hướng, trọng số không âm.
+// Trong cả hai mẫu, 0 trong ma trận nghĩa là không có cạnh.
 #include<iostream>
 #include<string>
 #include<cstdio>
@@ -640,12 +646,22 @@ struct Graph{
 	int N; int **A;
 };
 
+// KHÁC: đổi tên Dijsktra thành Prim, bỏ trường end.
+// Prim không có đỉnh đích vì cần nối tất cả đỉnh.
 struct Prim{
 	Graph graph;
 	int start;
 	int *truoc; int *dist ; int *T;
+	// KHÁC Ý NGHĨA:
+	// dist[v] của Prim là trọng số cạnh nhỏ nhất nối
+	// một đỉnh trong cây hiện tại với đỉnh v ngoài cây.
+	// dist[v] của Dijkstra là tổng độ dài từ start đến v.
+	// truoc[v] của Prim là đỉnh cha của v trong cây khung.
+	// truoc[v] của Dijkstra là đỉnh trước v trên đường đi.
+	// T[v] của Prim đánh dấu v đã được đưa vào cây.
 };
 
+// GIỐNG: giải phóng ma trận và ba mảng như Dijkstra.
 void FreePrim(Prim &p){
 	if(p.graph.N != 0 && p.graph.A != NULL){
 		for(int i = 0 ; i < p.graph.N ; i++){
@@ -677,7 +693,11 @@ void Nhap(Prim &p){
 		exit(1);
 	}
 
+	// KHÁC FILE: chỉ đọc N rồi đọc ma trận.
+	// Dijkstra mẫu đọc thêm start end sau N.
 	cin>>p.graph.N;
+	// KHÁC: chọn sẵn đỉnh bắt đầu V1 (chỉ số 0).
+	// Dijkstra mẫu lấy start và end từ file.
 	p.start = 0;
 	p.graph.A = new int*[p.graph.N] ;
 	for(int i = 0 ; i < p.graph.N ; i++){
@@ -741,6 +761,11 @@ bool CheckFullT(Prim p)
     return 1;
 }
 
+// KHÁC CÁCH XUẤT:
+// Prim in từng cạnh truoc[v] - v và trọng số dist[v].
+// Dijkstra lần ngược từ end qua truoc để in một đường đi.
+// Bản Prim này chỉ in các cạnh, chưa cộng tổng trọng số.
+// Nếu không liên thông, vòng lặp chỉ in phần cây tìm được.
 void HTCKNN(Prim p){
 	cout<<"\nCay khung nho nhat cua do thi la: "<<endl;
 	for(int v = 0 ;  v < p.graph.N ; v++){
@@ -750,6 +775,8 @@ void HTCKNN(Prim p){
 	}
 }
 
+// GIỐNG KHUNG: cấp phát, khởi tạo, chọn u có dist nhỏ nhất,
+// đánh dấu T[u], rồi cập nhật các đỉnh v chưa được chọn.
 void RunPrim(Prim &p){
 	p.truoc = new int[p.graph.N];
     p.dist = new int[p.graph.N];
@@ -762,6 +789,7 @@ void RunPrim(Prim &p){
         p.truoc[v] = -1;
         p.T[v] = FALSE;
     }
+    // GIỐNG: đặt dist[start] = 0 để chọn đỉnh đầu trước.
     p.dist[s] = 0;
 
     while(!CheckFullT(p)){
@@ -774,9 +802,19 @@ void RunPrim(Prim &p){
                 minp = p.dist[v];
             }
         }
+		// KHÁC CÁCH VIẾT: Dijkstra mẫu kiểm tra thêm
+		// minp == VOCUNG. Với cách chọn u ở trên,
+		// u == -1 đã đủ khi không còn đỉnh nối được.
 		if(u == -1 ) break;
 		p.T[u] = TRUE;
 
+		// KHÁC QUAN TRỌNG NHẤT: bỏ dist[u] + ở cả
+		// điều kiện so sánh và phép gán bên dưới.
+		// Dijkstra so dist[u] + A[u][v] <= dist[v],
+		// rồi gán dist[v] = dist[u] + A[u][v].
+		// Prim chỉ so và gán trọng số cạnh A[u][v].
+		// Dấu < của Prim và <= của Dijkstra là cách
+		// viết trong mẫu. Điểm quyết định là phép cộng.
 		for(int v = 0 ; v < p.graph.N ; v++){
 			if(!p.T[v] && p.graph.A[u][v] != VOCUNG && p.graph.A[u][v] < p.dist[v]){
 				p.dist[v] = p.graph.A[u][v] ;
@@ -784,6 +822,8 @@ void RunPrim(Prim &p){
 			}
 		}
 	}
+	// KHÁC: Prim mẫu gọi hàm xuất ngay trong RunPrim.
+	// Dijkstra mẫu gọi hàm xuất riêng trong main().
 	HTCKNN(p) ;
 }
 
